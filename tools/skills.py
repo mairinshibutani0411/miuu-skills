@@ -4,13 +4,13 @@ import json
 from pathlib import Path
 import re
 import sys
-from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+from zipfile import ZIP_DEFLATED, BadZipFile, ZipFile, ZipInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = ROOT / "skills"
 START, END = "<!-- skills:start -->", "<!-- skills:end -->"
 NAME = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
-FILES = {"SKILL.md", "references", "assets", "agents", "scripts"}
+FILES = {"SKILL.md", "LICENSE", "references", "assets", "agents", "scripts"}
 PRIVATE = {".env", ".git", ".DS_Store", "__pycache__", "evals", "node_modules"}
 LINK = re.compile(r"!?\[[^\]]*\]\(([^)]+)\)")
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
@@ -62,6 +62,8 @@ def inspect(name, info):
     require(NAME.fullmatch(name) and len(name) <= 64, f"技能名无效 {name}")
     folder = SKILLS / name
     files = list(contents(folder))
+    require((folder / "LICENSE").read_bytes() == (ROOT / "LICENSE").read_bytes(),
+            f"{name} 需要附上和仓库一致的 MIT 许可")
     entry = folder / "SKILL.md"
     text = read(entry)
     head = re.match(r"\A---\n(.*?)\n---\n", text, re.S)
@@ -95,7 +97,7 @@ def generated(cat):
     doc = doc.split(START)[0] + "\n".join(lines + ["", END]) + doc.split(END)[1]
     description = "米悠悠（miuu）的 AI 技能集。用真实工作练习判断，保留可复用的经验。"
     author = {"name": "米悠悠（miuu）"}
-    plugin = {"name": "miuu", "version": VERSION, "description": description,
+    plugin = {"name": "miuu", "license": "MIT", "version": VERSION, "description": description,
               "author": author, "skills": [f"./skills/{name}" for name in cat]}
     market = {"name": "miuu-skills", "owner": author, "metadata": {"version": VERSION,
               "description": description}, "plugins": [{"name": "miuu", "source": "./",
@@ -104,21 +106,25 @@ def generated(cat):
             ROOT / ".claude-plugin/marketplace.json": dump(market)}
 
 
-def pack(name, info, files):
-    out = ROOT / "dist"
-    out.mkdir(exist_ok=True)
-    archive = out / f"{name}_v{info['version']}.zip"
+def write_package(archive, files):
+    archive.parent.mkdir(exist_ok=True)
+    require(not archive.parent.is_symlink() and not archive.is_symlink(), "不支持输出到软链接")
     with ZipFile(archive, "w") as z:
         for f in files:
             zi = ZipInfo(f.relative_to(SKILLS).as_posix())
             zi.create_system = 3
             zi.external_attr = (0o100755 if f.stat().st_mode & 0o111 else 0o100644) << 16
             z.writestr(zi, f.read_bytes(), compress_type=ZIP_DEFLATED)
+    verify_package(archive, files)
+
+
+def verify_package(archive, files):
+    require(archive.is_file() and not archive.is_symlink(), f"请运行 sync 生成 {archive.name}")
     with ZipFile(archive) as z:
-        require(z.testzip() is None and len(z.namelist()) == len(files), "压缩包校验失败")
+        require(z.testzip() is None and sorted(z.namelist()) ==
+                sorted(f.relative_to(SKILLS).as_posix() for f in files), "压缩包清单与源文件不符")
         for f in files:
             require(z.read(f.relative_to(SKILLS).as_posix()) == f.read_bytes(), f"{f.name} 内容不一致")
-    print(archive.relative_to(ROOT))
 
 
 def main():
@@ -139,16 +145,26 @@ def main():
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(text, encoding="utf-8")
         require(read(path) == text, f"{path.name} 未同步，请运行 python3 tools/skills.py sync")
+    for name, files in entries.items():
+        public_zip = ROOT / "downloads" / f"{name}.zip"
+        if args.action == "sync":
+            write_package(public_zip, files)
+        else:
+            verify_package(public_zip, files)
+    require({p.stem for p in (ROOT / "downloads").glob("*.zip")} == set(entries),
+            "请核对 downloads 中的安装包与目录")
     for doc in [ROOT / "README.md", ROOT / "CONTRIBUTING.md", *(ROOT / "docs").glob("*.md")]:
         check_links(doc, ROOT)
     print(f"检查通过 · {len(cat)} 项技能 · 工具箱 {VERSION}")
     if args.action == "pack":
         for name in ([args.skill] if args.skill else cat):
-            pack(name, cat[name], entries[name])
+            archive = ROOT / "dist" / f"{name}_v{cat[name]['version']}.zip"
+            write_package(archive, entries[name])
+            print(archive.relative_to(ROOT))
 
 
 if __name__ == "__main__":
     try:
         main()
-    except (OSError, ValueError, KeyError, TypeError) as error:
+    except (OSError, ValueError, KeyError, TypeError, BadZipFile) as error:
         sys.exit(f"检查失败 · {error}")

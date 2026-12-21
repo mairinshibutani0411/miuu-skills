@@ -15,9 +15,9 @@ class CatalogueTest(unittest.TestCase):
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
         source = Path(__file__).resolve().parents[1]
-        for part in ("tools", "skills", "docs", ".claude-plugin"):
+        for part in ("tools", "skills", "docs", ".claude-plugin", "downloads"):
             shutil.copytree(source / part, self.root / part, symlinks=True)
-        for name in ("README.md", "CONTRIBUTING.md", "VERSION", "UPDATE.json"):
+        for name in ("README.md", "CONTRIBUTING.md", "VERSION", "UPDATE.json", "LICENSE"):
             shutil.copyfile(source / name, self.root / name)
         self.index = self.root / "tools/catalog.json"
         self.data = json.loads(self.index.read_text(encoding="utf-8"))
@@ -34,6 +34,7 @@ class CatalogueTest(unittest.TestCase):
         name = "demo-in-temporary-copy"
         folder = self.root / "skills" / name
         folder.mkdir()
+        shutil.copyfile(self.root / "LICENSE", folder / "LICENSE")
         demo = f"---\nname: {name}\ndescription: '测试场景的临时示例'\n---\n# 示例\n"
         (folder / "SKILL.md").write_text(demo, encoding="utf-8")
         self.run_tool("check", success=False)
@@ -45,8 +46,9 @@ class CatalogueTest(unittest.TestCase):
         self.run_tool("pack")
         self.assertEqual(len(list((self.root / "dist").glob("*.zip"))), len(self.data))
         with ZipFile(self.root / "dist" / f"{name}_v1.0.zip") as z:
-            self.assertEqual(z.namelist(), [f"{name}/SKILL.md"])
-            self.assertEqual(z.read(z.namelist()[0]).decode(), demo)
+            self.assertEqual(sorted(z.namelist()), [f"{name}/LICENSE", f"{name}/SKILL.md"])
+            self.assertEqual(z.read(f"{name}/LICENSE"), (self.root / "LICENSE").read_bytes())
+            self.assertEqual(z.read(f"{name}/SKILL.md").decode(), demo)
         self.assertIn(name, (self.root / "README.md").read_text(encoding="utf-8"))
         plugin = json.loads((self.root / ".claude-plugin/plugin.json").read_text(encoding="utf-8"))
         self.assertIn(f"./skills/{name}", plugin["skills"])
@@ -62,6 +64,20 @@ class CatalogueTest(unittest.TestCase):
         data.parent.mkdir(exist_ok=True)
         data.touch()
         self.run_tool("pack", success=False)
+
+    def test_download_must_be_current(self):
+        entry = self.root / "skills" / self.first / "SKILL.md"
+        self.run_tool("check")
+        with entry.open("a", encoding="utf-8") as doc:
+            doc.write("\n调整示例\n")
+        self.run_tool("check", success=False)
+        self.run_tool("sync")
+        self.run_tool("check")
+
+    def test_license_travels_with_skill(self):
+        notice = self.root / "skills" / self.first / "LICENSE"
+        notice.write_text("missing copyright", encoding="utf-8")
+        self.run_tool("sync", success=False)
 
     def test_invalid_identifier(self):
         self.run_tool("pack", "../not-a-skill", success=False)

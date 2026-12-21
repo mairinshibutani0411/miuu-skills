@@ -4,7 +4,7 @@
     "name": "米悠悠（miuu）"
   },
   "metadata": {
-    "version": "0.1.0",
+    "version": "0.1.1",
     "description": "米悠悠（miuu）的 AI 技能集。用真实工作练习判断，保留可复用的经验。"
   },
   "plugins": [
@@ -12,7 +12,7 @@
       "name": "miuu",
       "source": "./",
       "description": "米悠悠（miuu）的 AI 技能集。用真实工作练习判断，保留可复用的经验。",
-      "version": "0.1.0",
+      "version": "0.1.1",
       "strict": true
     }
   ]

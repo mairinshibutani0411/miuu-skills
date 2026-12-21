@@ -19,3 +19,6 @@ node_modules/
 .codex/
 .claude/
 skills-lock.json
+
+# Only verified, ready-to-import skill packages belong here.
+!/downloads/*.zip

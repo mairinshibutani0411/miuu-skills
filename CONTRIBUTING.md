@@ -4,7 +4,7 @@
 
 ## 1 · 建立独立目录
 
-在 `skills/` 下用小写英文和连字符命名。入口叫 `SKILL.md`，开头的 `name` 与目录名相同，`description` 用单行说明触发场景与相邻边界。按需附 `references/`、`scripts/`、`agents/` 或 `assets/`。同一技能的引用都留在自己的目录里。
+在 `skills/` 下用小写英文和连字符命名。入口叫 `SKILL.md`，开头的 `name` 与目录名相同，`description` 用单行说明触发场景与相邻边界。按需附 `references/`、`scripts/`、`agents/` 或 `assets/`。同一技能的引用都留在自己的目录里。请确认你有权用 MIT 许可证发布该技能，再把仓库根目录的 `LICENSE` 复制到新技能的根目录，保留必要的第三方版权声明。
 
 在 [tools/catalog.json](tools/catalog.json) 增加一项，以技能名为键，填写 `title`、`version`、`when`。有独立指南时用 `guide` 指向技能内的相对路径。没有指南时省略该字段。版本用带引号的数字串，如 `"1.0"`。
 
@@ -19,7 +19,7 @@ python3 tools/test_catalog.py
 python3 tools/skills.py pack
 ```
 
-`sync` 只更新 README 标记之间的表格和两份插件清单。`check` 不写文件。`pack` 默认按技能各做一份 ZIP，也可在命令后加名称只打一个。打包前核对文件清单，压缩包仅供本地导入。测试脚本在临时副本中试加入一个示例技能，并检查缺失引用和目录不同步等情形。
+`sync` 更新 README 标记之间的表格、两份插件清单和 `downloads/` 里的单技能 ZIP。`check` 不写文件。`pack` 默认按技能各做一份 ZIP，也可在命令后加名称只打一个。`downloads/` 中的稳定下载地址供分享使用，`dist/` 中带版本号的包只供本地导入。测试脚本在临时副本中试加入一个示例技能，并检查缺失引用和目录不同步等情形。
 
 ## 3 · 用一个小任务试用
 
@@ -29,4 +29,4 @@ python3 tools/skills.py pack
 
 ## 4 · 记录这次变化
 
-更新技能自己的版本号和目录记录。工具箱发布时同步修改 `VERSION` 与 `UPDATE.json`，后者用一句话写清使用者能看到的变化。再次运行 `sync` 和 `check`。用 `git status --short` 检查新增文件，用 `git diff --cached` 核对实际提交内容。只提交目标文件，排除真实用户数据、账号信息、本机路径、测试记录与压缩包。
+更新技能自己的版本号和目录记录。工具箱发布时同步修改 `VERSION` 与 `UPDATE.json`，后者用一句话写清使用者能看到的变化。再次运行 `sync` 和 `check`。用 `git status --short` 检查新增文件，用 `git diff --cached` 核对实际提交内容。只提交目标文件，排除真实用户数据、账号信息、本机路径、测试记录与临时压缩包。核对 `downloads/` 里由工具生成的包与当前技能逐文件一致，再和源文件一起提交。
