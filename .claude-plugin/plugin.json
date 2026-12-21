@@ -1,0 +1,11 @@
+{
+  "name": "miuu",
+  "version": "0.1.0",
+  "description": "米悠悠（miuu）的 AI 技能集。用真实工作练习判断，保留可复用的经验。",
+  "author": {
+    "name": "米悠悠（miuu）"
+  },
+  "skills": [
+    "./skills/miuu-learn-by-ai"
+  ]
+}
