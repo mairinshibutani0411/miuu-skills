@@ -1,6 +1,6 @@
 {
   "miuu-learn-by-ai": {
-    "title": "miuu学习助手",
+    "title": "miuu Learning Assistant",
     "version": "3.4",
     "when": "做完一件事，想知道下次怎么少返工，或手里有一篇文章，拿不准值不值得学。",
     "guide": "references/guide.md"
