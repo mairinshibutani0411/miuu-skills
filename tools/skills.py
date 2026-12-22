@@ -95,7 +95,7 @@ def generated(cat):
     require(doc.count(START) == doc.count(END) == 1 and doc.index(START) < doc.index(END),
             "README 的技能目录标记有误")
     doc = doc.split(START)[0] + "\n".join(lines + ["", END]) + doc.split(END)[1]
-    description = "米悠悠（miuu）的 AI 技能集。用真实工作练习判断，保留可复用的经验。"
+    description = "米悠悠（miuu）的 AI 技能集。miuu学习助手陪你用真实工作练习判断，积累可复用的经验。"
     author = {"name": "米悠悠（miuu）"}
     plugin = {"name": "miuu", "license": "MIT", "version": VERSION, "description": description,
               "author": author, "skills": [f"./skills/{name}" for name in cat]}

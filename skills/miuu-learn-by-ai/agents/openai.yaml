@@ -1,0 +1,3 @@
+interface:
+  display_name: "miuu学习助手"
+  short_description: "从手头的工作挑一道题，练习判断 AI 的回答是否可靠，复盘下次怎么做"
